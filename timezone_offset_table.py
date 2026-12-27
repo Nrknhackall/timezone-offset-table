@@ -15,17 +15,22 @@ def build_table(zone_name: str, start: date, end: date) -> list[tuple[str, str, 
     zone = ZoneInfo(zone_name)
     rows = []
     current = start
-    while current <= end:
+    while True:
         local_noon = datetime.combine(current, time(12), tzinfo=zone)
         offset = local_noon.utcoffset()
         if offset is None:
             raise ValueError(f"timezone {zone_name!r} did not provide a UTC offset")
         seconds = int(offset.total_seconds())
         sign = "+" if seconds >= 0 else "-"
-        minutes = abs(seconds) // 60
-        offset_text = f"{sign}{minutes // 60:02d}:{minutes % 60:02d}"
+        hours, remaining_seconds = divmod(abs(seconds), 3600)
+        minutes, offset_seconds = divmod(remaining_seconds, 60)
+        offset_text = f"{sign}{hours:02d}:{minutes:02d}"
+        if offset_seconds:
+            offset_text += f":{offset_seconds:02d}"
         dst = "yes" if local_noon.dst() and local_noon.dst() != timedelta(0) else "no"
         rows.append((current.isoformat(), offset_text, local_noon.tzname() or "", dst))
+        if current == end:
+            break
         current += timedelta(days=1)
     return rows
 
