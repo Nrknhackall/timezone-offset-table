@@ -18,6 +18,14 @@ class TimezoneTableTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_table("UTC", date(2024, 1, 2), date(2024, 1, 1))
 
+    def test_historical_offset_seconds_are_preserved(self):
+        rows = build_table("America/New_York", date(1883, 11, 17), date(1883, 11, 17))
+        self.assertEqual(rows[0][1], "-04:56:02")
+
+    def test_maximum_date_can_be_the_end_of_the_range(self):
+        rows = build_table("UTC", date.max, date.max)
+        self.assertEqual(rows, [("9999-12-31", "+00:00", "UTC", "no")])
+
     def test_unknown_timezone(self):
         with self.assertRaises(KeyError):
             build_table("Invalid/Nowhere", date(2024, 1, 1), date(2024, 1, 1))
